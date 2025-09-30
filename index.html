@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Цаг агаар · Утаа</title>
+<style>
+:root{
+  --bg1:#0e1630; --bg2:#301a40; --glass:rgba(255,255,255,.14); --line:rgba(255,255,255,.22);
+  --text:#fff; --muted:#cfd6ff; --brand:#486573; --card:#ffffff12; --shadow:0 10px 30px rgba(0,0,0,.25);
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; color:var(--text); font:14px/1.6 system-ui,-apple-system,Segoe UI,Inter,Roboto,Arial,sans-serif;
+  background:linear-gradient(135deg,var(--bg1),var(--bg2)) fixed;
+}
+.container{max-width:980px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:14px}
+
+/* Header */
+.header{
+  position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:12px;
+  padding:12px 14px; border:1px solid var(--line); border-radius:16px; box-shadow:var(--shadow);
+  background:linear-gradient(0deg,rgba(255,255,255,.06),rgba(255,255,255,.12)); backdrop-filter:blur(8px) saturate(140%);
+}
+.logo{display:flex; align-items:center; gap:10px}
+.badge{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--brand);font-weight:800}
+.title{font-weight:700;letter-spacing:.3px}
+.subtitle{font-size:12px;opacity:.85;margin-top:-4px}
+.head-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.themes{display:flex;gap:8px}
+.swatch{width:22px;height:22px;border-radius:6px;border:1px solid var(--line);background:var(--card);cursor:pointer;overflow:hidden}
+.swatch i{display:block;width:100%;height:100%;opacity:.9}
+
+/* Search */
+.search{
+  display:grid; grid-template-columns:1fr 1fr auto; gap:10px;
+  border:1px solid var(--line); border-radius:16px; padding:12px; background:var(--card); backdrop-filter:blur(6px);
+}
+.search input{
+  width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--line);
+  background:rgba(255,255,255,.12); color:var(--text); outline:none;
+}
+.search button{
+  padding:10px 12px; border:none; border-radius:10px; background:var(--brand); color:#fff; cursor:pointer; font-weight:600;
+}
+
+/* Layout */
+.grid{display:grid; grid-template-columns:1.1fr .9fr; gap:14px}
+@media (max-width:900px){ .grid{grid-template-columns:1fr} .search{grid-template-columns:1fr 1fr; grid-auto-flow:row;}}
+.card{
+  border:1px solid var(--line); border-radius:16px; background:var(--card); padding:14px; box-shadow:var(--shadow);
+}
+h3{margin:0 0 10px 0; font-size:15px}
+.row{display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+.kv{flex:1 1 140px; padding:10px; border:1px dashed var(--line); border-radius:12px}
+.big{font-size:28px; font-weight:800}
+.muted{color:var(--muted); font-size:12px}
+.aqi{
+  display:inline-flex; align-items:center; gap:8px; padding:8px 10px; border-radius:999px;
+  border:1px solid var(--line); background:rgba(255,255,255,.12)
+}
+.dot{width:10px;height:10px;border-radius:999px;background:#9cff6e}
+.bad{background:#ff5f5f}.mid{background:#ffd166}.good{background:#6ee7b7}
+
+/* Forecast */
+.fore{display:grid; grid-template-columns:repeat(3,1fr); gap:10px}
+.day{
+  border:1px solid var(--line); border-radius:14px; padding:10px; background:rgba(255,255,255,.08)
+}
+.day .hi{font-weight:700}
+.center{display:flex; align-items:center; justify-content:center; gap:8px}
+.icon{font-size:20px}
+
+/* Footer tip */
+.tip{font-size:12px; opacity:.9}
+
+/* dynamic bg helpers */
+body.sun{--bg1:#203a43;--bg2:#2c5364}
+body.cloud{--bg1:#263238;--bg2:#455a64}
+body.rain{--bg1:#0f2027;--bg2:#203a43}
+body.snow{--bg1:#2a2a2a;--bg2:#6b7280}
+</style>
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div class="logo">
+        <div class="badge">O</div>
+        <div>
+          <div class="title">oyunsanaa · цаг агаар & утаа</div>
+          <div class="subtitle" id="placeHint">Хот/улс оруулаад хайна уу</div>
+        </div>
+      </div>
+      <div class="head-right">
+        <div class="themes" id="themes"></div>
+      </div>
+    </header>
+
+    <section class="search">
+      <input id="country" placeholder="Улс (ж: Mongolia)">
+      <input id="city" placeholder="Хот/Сум (ж: Erdenet)">
+      <button id="go">Хайх</button>
+    </section>
+
+    <section class="grid">
+      <div class="card" id="currentCard">
+        <h3>Өнөөдөр</h3>
+        <div class="row">
+          <div class="kv"><div class="big" id="tempNow">—°</div><div class="muted" id="condNow">Төлөв …</div></div>
+          <div class="kv"><b>Салхи:</b> <span id="wind">— м/с</span></div>
+          <div class="kv"><b>Чийгшил:</b> <span id="humidity">—%</span></div>
+          <div class="kv"><b>Даралт:</b> <span id="pressure">— hPa</span></div>
+          <div class="kv"><b>Нар мандалт:</b> <span id="sunrise">—</span></div>
+          <div class="kv"><b>Нар жаргалт:</b> <span id="sunset">—</span></div>
+        </div>
+        <div style="margin-top:10px" class="row">
+          <div class="aqi"><span class="dot good" id="aqiDot"></span><b>AQI:</b> <span id="aqi">—</span></div>
+          <div class="muted" id="aqiNote">Агаарын чанар ачаалж байна…</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>3 хоногийн төлөв</h3>
+        <div class="fore" id="forecast"></div>
+        <div class="tip" style="margin-top:8px">Өгөг: Open-Meteo + OpenAQ (API key шаардлагагүй)</div>
+      </div>
+    </section>
+  </div>
+
+<script>
+const THEMES = [
+  {name:'Slate Blue', brand:'#486573', bg1:'#0e1630', bg2:'#301a40'},
+  {name:'Soft Gray',  brand:'#666660', bg1:'#141414', bg2:'#2a2a2a'},
+  {name:'Calm Green', brand:'#155E1A', bg1:'#0f2027', bg2:'#203a43'},
+  {name:'Warm Sand',  brand:'#BC9B5D', bg1:'#2b1d11', bg2:'#3d2a18'},
+  {name:'Teal Mist',  brand:'#2E6F6C', bg1:'#0d2627', bg2:'#14383a'}
+];
+const tWrap = document.getElementById('themes');
+const LS_THEME='wx_theme_v1';
+function applyTheme(t){
+  document.documentElement.style.setProperty('--brand', t.brand);
+  document.documentElement.style.setProperty('--bg1', t.bg1);
+  document.documentElement.style.setProperty('--bg2', t.bg2);
+}
+function buildThemePicker(){
+  tWrap.innerHTML='';
+  THEMES.forEach((t,i)=>{
+    const b=document.createElement('button'); b.className='swatch';
+    b.innerHTML=`<i style="background:linear-gradient(135deg,${t.bg1},${t.bg2})"></i>`;
+    b.title=t.name;
+    b.onclick=()=>{ localStorage.setItem(LS_THEME, i); applyTheme(t) };
+    tWrap.appendChild(b);
+  });
+  const idx=+localStorage.getItem(LS_THEME)||0; applyTheme(THEMES[idx]||THEMES[0]);
+}
+buildThemePicker();
+
+const el = {
+  country: document.getElementById('country'),
+  city: document.getElementById('city'),
+  go: document.getElementById('go'),
+  hint: document.getElementById('placeHint'),
+  temp: document.getElementById('tempNow'),
+  cond: document.getElementById('condNow'),
+  wind: document.getElementById('wind'),
+  hum:  document.getElementById('humidity'),
+  pres: document.getElementById('pressure'),
+  rise: document.getElementById('sunrise'),
+  set:  document.getElementById('sunset'),
+  aqi:  document.getElementById('aqi'),
+  aqiDot: document.getElementById('aqiDot'),
+  aqiNote: document.getElementById('aqiNote'),
+  fore: document.getElementById('forecast')
+};
+
+function setBgByCode(code){
+  document.body.classList.remove('sun','cloud','rain','snow');
+  const c = Number(code||0);
+  if ([0,1].includes(c)) document.body.classList.add('sun');
+  else if ([2,3,45,48].includes(c)) document.body.classList.add('cloud');
+  else if ([51,53,55,61,63,65,80,81,82].includes(c)) document.body.classList.add('rain');
+  else if ([71,73,75,85,86].includes(c)) document.body.classList.add('snow');
+}
+
+function codeToText(code){
+  const map = {
+    0:'Тунгалаг', 1:'Ихэвчлэн цэлмэг', 2:'Багавтар үүлтэй', 3:'Үүлэрхэг',
+    45:'Манантай', 48:'Мөсөн манан',
+    51:'Шиврээ бага',53:'Шиврээ дунд',55:'Шиврээ их',
+    61:'Бороо бага',63:'Бороо дунд',65:'Бороо их',
+    71:'Цас бага',73:'Цас дунд',75:'Цас их',
+    80:'Аадар бага',81:'Аадар дунд',82:'Аадар их',
+    85:'Цасан аадар бага',86:'Цасан аадар их'
+  };
+  return map[code] || 'Цаг агаар';
+}
+
+async function geocode({country, city}){
+  // Open-Meteo geocoding
+  const q = encodeURIComponent([city, country].filter(Boolean).join(', '));
+  const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?language=mn&count=1&name=${q}`);
+  const j = await r.json();
+  const p = j.results?.[0];
+  if (!p) throw new Error('Байршил олдсонгүй');
+  return {lat:p.latitude, lon:p.longitude, name:p.name, country:p.country};
+}
+
+async function loadWeather(lat,lon){
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}`
+    + `&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,pressure_msl,wind_speed_10m`
+    + `&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset`
+    + `&timezone=auto`;
+  const r = await fetch(url); return r.json();
+}
+
+async function loadAQI(lat,lon){
+  // OpenAQ nearest
+  const r = await fetch(`https://api.openaq.org/v2/measurements?limit=1&coordinates=${lat},${lon}&radius=15000&order_by=datetime&sort=desc`);
+  const j = await r.json();
+  // OpenAQ шууд AQI биш тул энгийн “PM2.5 μg/m³” утга харуулъя
+  const m = j.results?.[0];
+  return m ? {value: m.value, unit: m.unit, parameter: m.parameter} : null;
+}
+
+function paintAQI(v){
+  // энгийн өнгө ангилал (PM2.5 μg/m³ ойролцоогоор)
+  let cls='good'; if (v>55) cls='bad'; else if (v>35) cls='mid';
+  el.aqiDot.classList.remove('good','mid','bad'); el.aqiDot.classList.add(cls);
+}
+
+function renderForecast(d){
+  const days = d.daily?.time?.slice(0,3) || [];
+  el.fore.innerHTML = days.map((t,i)=>{
+    const code = d.daily.weather_code[i];
+    const hi = Math.round(d.daily.temperature_2m_max[i]);
+    const lo = Math.round(d.daily.temperature_2m_min[i]);
+    const txt = codeToText(code);
+    return `<div class="day">
+        <div class="center"><span class="icon">🌤️</span><b>${new Date(t).toLocaleDateString('mn-MN',{weekday:'short'})}</b></div>
+        <div style="margin-top:6px">${txt}</div>
+        <div style="margin-top:6px"><span class="hi">${hi}°</span> / <span class="lo">${lo}°</span></div>
+      </div>`;
+  }).join('');
+}
+
+async function run(){
+  const country = el.country.value.trim();
+  const city = el.city.value.trim();
+  el.hint.textContent = 'Хайж байна…';
+  try{
+    const {lat,lon,name,country:cc} = await geocode({country, city});
+    el.hint.textContent = `${name}, ${cc}`;
+    const [w, aqi] = await Promise.all([loadWeather(lat,lon), loadAQI(lat,lon)]);
+
+    const c = w.current || {};
+    el.temp.textContent = Math.round(c.temperature_2m) + '°';
+    el.cond.textContent = codeToText(c.weather_code);
+    el.wind.textContent = (c.wind_speed_10m??'—') + ' м/с';
+    el.hum.textContent  = (c.relative_humidity_2m??'—') + '%';
+    el.pres.textContent = (c.pressure_msl??'—') + ' hPa';
+    el.rise.textContent = (w.daily.sunrise?.[0]||'—').split('T')[1]||'—';
+    el.set.textContent  = (w.daily.sunset?.[0]||'—').split('T')[1]||'—';
+    setBgByCode(c.weather_code);
+    renderForecast(w);
+
+    if (aqi){
+      el.aqi.textContent = `${aqi.parameter.toUpperCase()} ${aqi.value} ${aqi.unit}`;
+      paintAQI(aqi.value);
+      el.aqiNote.textContent = aqi.value<=35 ? 'Аюулгүй түвшин' : (aqi.value<=55 ? 'Анхаарах түвшин' : 'Муу — гадаа удахгүй байгаарай');
+    } else {
+      el.aqi.textContent = '—';
+      el.aqiNote.textContent = 'Тухайн газарт OpenAQ мэдээлэл олдсонгүй';
+      el.aqiDot.classList.remove('mid','bad'); el.aqiDot.classList.add('good');
+    }
+  }catch(e){
+    el.hint.textContent = 'Алдаа: ' + (e?.message||e);
+  }
+}
+
+document.getElementById('go').addEventListener('click', run);
+['country','city'].forEach(id=>{
+  document.getElementById(id).addEventListener('keydown', e=>{
+    if(e.key==='Enter'){ e.preventDefault(); run(); }
+  });
+});
+
+// Demo: цонх нээгдмэгц default ганц удаа Орхон/Эрдэнэт
+window.addEventListener('DOMContentLoaded', ()=>{
+  el.country.value='Mongolia'; el.city.value='Erdenet'; run();
+});
+</script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
